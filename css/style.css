@@ -1,0 +1,117 @@
+/* 配色取自白頭海鵰：深褐羽毛、骨白頭羽、琥珀色的喙 */
+:root {
+  --plumage: #17130f;
+  --panel: rgb(23 19 15 / .84);
+  --bone: #f4efe6;
+  --dim: #b9ad9b;
+  --beak: #f2a91e;
+  --line: rgb(244 239 230 / .2);
+  --r: 14px;
+  --pad: max(20px, env(safe-area-inset-left));
+  --top: max(20px, env(safe-area-inset-top));
+  --bottom: max(20px, env(safe-area-inset-bottom));
+  font-family: "Avenir Next", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color: var(--bone);
+  background: var(--plumage);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+#world, #world .cesium-widget, #world canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+section { position: absolute; inset: 0; pointer-events: none; display: none; }
+section button, section input, section ul, #chosen, #stick { pointer-events: auto; }
+
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--panel); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: scale(.97); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outline-offset: 2px; }
+.primary { background: var(--beak); color: var(--plumage); border-color: transparent; font-weight: 700; }
+.quiet { background: transparent; }
+
+/* 選地點 */
+[data-stage=map] #map { display: flex; flex-direction: column; justify-content: space-between; }
+#map header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: var(--top) var(--pad) 60px;
+  background: linear-gradient(rgb(23 19 15 / .78), transparent); }
+.brand h1 { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: .06em; }
+.brand p { margin-top: 10px; font-size: 18px; }
+#search { position: relative; display: flex; gap: 8px; flex: 0 1 420px; }
+#query { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel);
+  font-size: 17px; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+#query::placeholder { color: var(--dim); }
+#results { position: absolute; top: 56px; left: 0; right: 0; list-style: none; padding: 6px; border-radius: var(--r); background: var(--plumage); max-height: 50vh; overflow: auto; }
+#results button { width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; white-space: normal; background: none; border: 0; line-height: 1.4; }
+#results li + li { border-top: 1px solid var(--line); }
+#results p { padding: 12px; color: var(--dim); }
+#map footer { padding: 0 0 calc(var(--bottom) + 18px); }
+#spots { display: flex; gap: 10px; overflow-x: auto; padding: 4px var(--pad); pointer-events: auto; scrollbar-width: none; }
+#spots::-webkit-scrollbar { display: none; }
+#spots button { flex: none; }
+#chosen { display: flex; align-items: center; gap: 10px; margin: 0 auto; width: fit-content; max-width: calc(100% - 2 * var(--pad));
+  padding: 14px 14px 14px 22px; border-radius: 20px; background: var(--panel); }
+.place { min-width: 0; margin-right: 14px; }
+.place strong { display: block; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place span { color: var(--dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* 準備起飛：人站在兩公尺外，字要大 */
+[data-stage=ready] #ready { display: block; background: rgb(23 19 15 / .6); }
+.stage-text { position: absolute; top: calc(var(--top) + 8px); left: var(--pad); right: var(--pad); text-align: center; }
+.stage-text h2 { font-size: clamp(32px, 5vw, 56px); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.stage-text p { margin-top: 8px; font-size: clamp(18px, 2.2vw, 24px); text-wrap: balance; }
+.ready-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.ready-actions .quiet { background: var(--panel); }
+.moves { position: absolute; bottom: calc(var(--bottom) + 18px); left: var(--pad); right: var(--pad); display: flex; justify-content: center; gap: clamp(16px, 5vw, 64px); list-style: none; padding: 0; text-align: center; font-size: 18px; }
+.moves svg { display: block; width: clamp(76px, 11vw, 116px); margin: 0 auto 4px; overflow: visible; }
+.moves svg * { fill: none; stroke: var(--bone); stroke-width: 4; stroke-linecap: round; }
+.moves svg .ghost { opacity: .35; }
+.moves svg .cue { stroke: var(--beak); stroke-width: 3; }
+.moves b { color: var(--beak); margin-right: .4em; }
+
+/* 鏡中的自己 */
+#mirror { position: absolute; display: none; overflow: hidden; border-radius: 18px; background: var(--plumage); }
+#mirror video, #mirror canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+[data-stage=ready][data-input=camera] #mirror.live { display: block; left: 50%; top: 53%; translate: -50% -50%; height: min(44vh, 62vw); aspect-ratio: 4 / 3; }
+[data-stage=fly][data-input=camera] #mirror { display: block; right: var(--pad); bottom: calc(var(--bottom) + 18px); width: clamp(150px, 20vw, 230px); aspect-ratio: 4 / 3; }
+#hold { position: absolute; left: 0; bottom: 0; height: 10px; width: 100%; background: var(--beak); transform: scaleX(0); transform-origin: left; }
+
+/* 飛行中 */
+[data-stage=fly] #hud { display: block; text-shadow: 0 1px 10px rgb(23 19 15 / .75); }
+.readout { position: absolute; left: var(--pad); bottom: calc(var(--bottom) + 18px); display: grid; gap: 10px; }
+.readout b { font-size: clamp(34px, 5vw, 54px); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.readout i { font-style: normal; font-size: 18px; margin-left: 8px; }
+.readout span { display: block; font-size: 15px; margin-top: 2px; }
+#action { position: absolute; top: calc(var(--top) + 60px); left: var(--pad); right: var(--pad); text-align: center; font-size: clamp(30px, 4.6vw, 52px); font-weight: 800; text-wrap: balance; }
+#action.warn { color: var(--beak); }
+.tools { position: absolute; top: var(--top); right: var(--pad); display: flex; gap: 8px; text-shadow: none; }
+#stick, #flap { display: none; }
+[data-input=touch] #stick { display: grid; place-items: center; position: absolute; right: calc(var(--pad) + 170px); bottom: calc(var(--bottom) + 18px);
+  width: 150px; height: 150px; border-radius: 50%; border: 2px solid var(--line); background: rgb(23 19 15 / .45); touch-action: none; }
+#knob { width: 62px; height: 62px; border-radius: 50%; background: var(--bone); pointer-events: none; }
+[data-input=touch] #flap { display: block; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px); width: 150px; height: 150px; border-radius: 50%; font-size: 26px; touch-action: none; }
+
+#credits { position: absolute; left: var(--pad); right: var(--pad); bottom: 4px; font-size: 10px; color: var(--bone); opacity: .8; text-align: center; }
+#credits .cesium-credit-logoContainer { display: inline-block; }
+#credits img { height: 14px; vertical-align: middle; }
+#credits a { color: inherit; }
+#fatal { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; font-size: 22px; line-height: 1.6; background: var(--plumage); }
+
+@media (max-width: 760px) {
+  #map header { flex-direction: column; gap: 14px; }
+  #search { flex: none; width: 100%; }
+  #chosen { flex-wrap: wrap; padding: 16px; }
+  .place { flex: 1 0 100%; margin: 0 0 4px; }
+  #chosen .primary { flex: 1 0 100%; }
+  #chosen .quiet { flex: 1; }
+  .moves { flex-wrap: wrap; font-size: 15px; gap: 10px 22px; }
+  .moves li { width: 40%; }
+  .moves svg { width: 64px; }
+  .tools { left: var(--pad); justify-content: space-between; gap: 6px; }
+  .tools button { flex: 1; padding: 0 6px; font-size: 14px; }
+  .readout { bottom: calc(var(--bottom) + 18px); gap: 6px; }
+  [data-input=touch] .readout { bottom: calc(var(--bottom) + 160px); }
+  [data-input=touch] #stick { right: auto; left: var(--pad); width: 130px; height: 130px; }
+  [data-input=touch] #flap { width: 120px; height: 120px; }
+}

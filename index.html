@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>鷹眼｜張開雙臂，飛越真實世界</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="站在 iPad 前張開雙臂，像老鷹一樣飛越真實的衛星 3D 地景。">
+<meta name="theme-color" content="#17130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鷹眼">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
+<link rel="stylesheet" href="css/style.css">
+<script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
+<script defer src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-stage="map">
+<div id="world"></div>
+
+<section id="map" aria-label="選擇起飛地點">
+  <header>
+    <div class="brand">
+      <h1>鷹眼</h1>
+      <p>點一下地圖，選你想起飛的地方</p>
+    </div>
+    <form id="search" role="search">
+      <input id="query" type="search" placeholder="搜尋地名或地址" aria-label="搜尋地名或地址" autocomplete="off" enterkeyhint="search">
+      <button type="submit">搜尋</button>
+      <ul id="results" hidden></ul>
+    </form>
+  </header>
+  <footer>
+    <div id="spots" aria-label="推薦地點"></div>
+    <div id="chosen" hidden>
+      <div class="place">
+        <strong id="place-name"></strong>
+        <span id="place-coord"></span>
+      </div>
+      <button id="clear" class="quiet" type="button">重選</button>
+      <button id="go-touch" class="quiet" type="button">用觸控飛</button>
+      <button id="go-camera" class="primary" type="button">張開翅膀起飛</button>
+    </div>
+  </footer>
+</section>
+
+<section id="ready" aria-label="準備起飛">
+  <div class="stage-text">
+    <h2 id="ready-title"></h2>
+    <p id="ready-note"></p>
+    <div class="ready-actions">
+      <button id="ready-back" class="quiet" type="button">換地點</button>
+      <button id="ready-retry" class="primary" type="button" hidden>再試一次</button>
+      <button id="ready-touch" class="quiet" type="button">改用觸控</button>
+    </div>
+  </div>
+  <ul class="moves">
+    <li><svg viewBox="0 0 80 60"><circle cx="40" cy="16" r="6"/><path d="M40 24v22M40 29 14 15M40 29l26-14"/><path class="ghost" d="M40 29 14 43M40 29l26 14"/><path class="cue" d="M7 20q-4 9 0 18M73 20q4 9 0 18"/></svg><b>拍動</b>往前飛</li>
+    <li><svg viewBox="0 0 80 60"><circle cx="40" cy="20" r="6"/><path d="M40 28v20M40 32 16 10M40 32l24-22"/></svg><b>舉高</b>上升</li>
+    <li><svg viewBox="0 0 80 60"><circle cx="40" cy="14" r="6"/><path d="M40 22v24M40 27 18 48M40 27l22 21"/></svg><b>放低</b>下降</li>
+    <li><svg viewBox="0 0 80 60"><circle cx="40" cy="16" r="6"/><path d="M40 24v22M40 29 12 42M40 29l28-13"/></svg><b>傾斜</b>往低的那側轉</li>
+  </ul>
+</section>
+
+<section id="hud" aria-label="飛行資訊">
+  <div class="readout">
+    <div><b id="agl">0</b><i>公尺</i><span>離地高度</span></div>
+    <div><b id="speed">0</b><i>公里／時</i><span>速度</span></div>
+    <div><b id="heading">北</b><i id="degrees">0°</i><span>方向</span></div>
+  </div>
+  <p id="action" role="status"></p>
+  <div class="tools">
+    <button id="view" type="button">視角：跟隨</button>
+    <button id="sound" type="button">聲音：開</button>
+    <button id="leave" type="button">換地點</button>
+  </div>
+  <div id="stick" aria-label="方向控制"><span id="knob"></span></div>
+  <button id="flap" class="primary" type="button">拍翅</button>
+</section>
+
+<div id="mirror">
+  <video id="video" playsinline muted></video>
+  <canvas id="wings"></canvas>
+  <span id="hold"></span>
+</div>
+
+<div id="credits"></div>
+<div id="fatal" hidden></div>
+</body>
+</html>

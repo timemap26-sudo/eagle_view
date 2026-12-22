@@ -41,6 +41,9 @@ function tile(z, x, y) {
   return e;
 }
 
+/** 整張圖磚的高度，256×256 */
+export const tileHeights = (z, x, y) => tile(z, x, y).promise;
+
 /** 雙線性取樣，px/py 為像素座標 */
 function sample(h, px, py) {
   const x = Math.min(TILE - 1, Math.max(0, px - 0.5));

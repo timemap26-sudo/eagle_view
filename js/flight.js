@@ -6,7 +6,7 @@ const EARTH = 6371000;
 const RAD = Math.PI / 180;
 
 export const CLEARANCE = 35; // 最低離地高度，放下手臂也不會撞地
-export const CEILING = 9000;
+export const CEILING = 40000;
 
 /** 從一點沿方位角走 d 公尺 */
 export function move(lat, lon, heading, d) {
@@ -34,7 +34,7 @@ export class Flight {
     const agl = Math.max(0, this.alt - ground);
 
     // 飛越高速度越快，否則在高空會覺得地面沒在動
-    const top = clamp(45 + agl * 0.26, 45, 900);
+    const top = clamp(45 + agl * 0.26, 45, 3000);
     if (wings.flap) this.power += 0.26 * wings.flap * (1 - this.power * 0.5);
     this.power = clamp(this.power * Math.exp(-dt / (wings.present ? 7 : 2)), 0, 1);
     const glide = wings.present ? 0.08 : 0; // 有人就慢慢滑翔，離開畫面就停在空中
@@ -44,7 +44,7 @@ export class Flight {
     this.roll += (wings.turn * 48 - this.roll) * ease(dt, 0.35);
     this.heading = (this.heading + (this.roll / 48) * 34 * dt + 360) % 360;
 
-    const rate = clamp(16 + agl * 0.15, 16, 420);
+    const rate = clamp(16 + agl * 0.15, 16, 1500);
     this.vs += (wings.lift * rate - this.vs) * ease(dt, 0.45);
     // 前方有山就提早爬升，貼著地形飛過去
     const floor = Math.max(ground, ahead) + CLEARANCE;

@@ -3,6 +3,18 @@ import { armAngles } from './wings.js';
 
 const AMBER = '#f2a91e';
 
+/** Worker 不能用時的備援：介面和 Worker 一樣，但直接在主執行緒辨識，比較慢 */
+function mainThreadPose(receive) {
+  let alive = true;
+  const post = (data) => alive && receive(data);
+  const detect = import('./pose.js').then(({ startPose }) => startPose(post));
+  detect.catch((e) => post({ type: 'error', message: String(e) }));
+  return {
+    postMessage: (data) => detect.then((run) => run(data), () => {}),
+    terminate: () => (alive = false),
+  };
+}
+
 export class WingCamera {
   /** onArms(arms|null, 秒)；onError(錯誤代碼) */
   constructor(video, canvas, { onArms, onError }) {
@@ -28,22 +40,29 @@ export class WingCamera {
 
   #boot() {
     if (this.worker) return;
-    this.worker = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
     this.model = new Promise((ok, fail) => {
+      const receive = (data) => {
+        if (data.type === 'ready') ok();
+        else if (data.type === 'error') die(data.message);
+        else this.#result(data);
+      };
+      let onMain = false;
       const die = (message) => {
         console.warn('pose:', message);
         this.worker?.terminate();
         this.worker = null;
         this.busy = false;
+        if (!onMain) {
+          onMain = true;
+          this.worker = mainThreadPose(receive);
+          return;
+        }
         fail(new Error('model'));
         if (this.running) this.onError('model');
       };
+      this.worker = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
       this.worker.onerror = (e) => die(e.message);
-      this.worker.onmessage = ({ data }) => {
-        if (data.type === 'ready') ok();
-        else if (data.type === 'error') die(data.message);
-        else this.#result(data);
-      };
+      this.worker.onmessage = ({ data }) => receive(data);
     });
     this.model.catch(() => {});
   }

@@ -30,7 +30,7 @@
 - 3D 地球：CesiumJS
 - 衛星影像與地名：Esri World Imagery、Esri／OpenStreetMap Nominatim
 - 地形：AWS Open Data Terrain Tiles
-- 手臂辨識：MediaPipe Pose Landmarker，在 Web Worker 執行
+- 手臂辨識：MediaPipe Pose Landmarker，在 Web Worker 執行（裝置不支援時改在主執行緒）
 
 `js/wings.js`（手臂 → 動作）和 `js/flight.js`（動作 → 飛行）是純邏輯，靈敏度與速度都在這兩個檔案調整。
 

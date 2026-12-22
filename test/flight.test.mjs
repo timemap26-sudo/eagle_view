@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { armAngles, WingTracker } from '../js/wings.js';
-import { Flight, CLEARANCE } from '../js/flight.js';
+import { Flight, CLEARANCE, CEILING } from '../js/flight.js';
 
 const FPS = 30;
 /** 依照 pose(t) 飛 seconds 秒，回傳結果 */
@@ -77,4 +77,9 @@ test('關節座標換算角度；看不到時回傳 null', () => {
   p[12].visibility = 0.1;
   assert.equal(armAngles(p, 1), null);
   assert.equal(armAngles(null, 1), null);
+});
+
+test('一直舉高：能飛到高空，並停在上限附近', () => {
+  const { f } = fly(both(() => 40), 90);
+  assert.ok(f.agl > CEILING * 0.95 && f.agl < CEILING * 1.05, `agl ${f.agl}`);
 });

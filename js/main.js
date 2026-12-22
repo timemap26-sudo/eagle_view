@@ -261,7 +261,6 @@ function leave() {
   onSteady = null;
   camera.stop();
   $('mirror').classList.remove('live');
-  sound.silence();
   wakeLock?.release().catch(() => {});
   wakeLock = null;
   stage('map');
@@ -300,7 +299,6 @@ function frame(dt, t) {
   pendingFlap = 0;
   world.follow(flight, wings, VIEWS[viewIndex], dt);
   world.adapt(dt);
-  sound.wind(Math.min(1, flight.power * 0.8 + Math.max(0, -flight.vs) / 200));
 
   setText($('agl'), Math.round(flight.agl).toLocaleString('en'));
   setText($('speed'), String(Math.round(flight.speed * 3.6)));
@@ -319,7 +317,7 @@ async function keepAwake() {
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* 低電量模式可能拒絕 */ }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return sound.silence();
+  if (document.hidden) return;
   if (document.body.dataset.stage === 'map') return;
   keepAwake();
   sound.unlock();
@@ -346,7 +344,6 @@ async function main() {
       session++;
       flight = null;
       onSteady = null;
-      sound.silence();
       stage('ready');
       trouble(new Error(code));
     },

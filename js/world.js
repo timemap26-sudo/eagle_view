@@ -1,7 +1,6 @@
 // CesiumJS 場景：衛星圖、地形、老鷹模型、鏡頭
 import { createTerrain, groundHeight, groundHeightNow } from './terrain.js';
 import { move } from './flight.js';
-import { Buildings } from './buildings.js';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -52,10 +51,6 @@ export class World {
     ctl.minimumZoomDistance = 400;
     ctl.maximumZoomDistance = 2.4e7;
 
-    this.buildings = new Buildings(C, scene);
-    this.widget.creditDisplay.addStaticCredit(
-      new C.Credit('建物：© OpenStreetMap contributors、Overture Maps Foundation', true));
-
     this.pins = scene.primitives.add(new C.PointPrimitiveCollection());
     this.wing = { l: 8, r: 8, vl: 0, vr: 0 };
   }
@@ -83,7 +78,6 @@ export class World {
   showMap({ lat, lon, height }, duration = 0) {
     this.picking = true;
     this.labels.show = true;
-    this.buildings.hide();
     if (this.eagle) this.eagle.show = false;
     this.setSun(lon);
     this.scene.screenSpaceCameraController.enableInputs = true;
@@ -142,14 +136,14 @@ export class World {
     });
   }
 
-  /** 腳下的地面、前方三秒內最高的地面或屋頂 */
+  /** 腳下的地面、前方三秒內最高的地面 */
   probe(f) {
     const here = this.#surface(f.lat, f.lon) ?? this.lastGround ?? 0;
     this.lastGround = here;
-    let ahead = Math.max(here, this.buildings.roof(f.lat, f.lon));
-    for (const s of [0.35, 0.7, 1.1, 1.5, 2.2, 3]) {
+    let ahead = here;
+    for (const s of [0.7, 1.5, 3]) {
       const p = move(f.lat, f.lon, f.heading, Math.max(f.speed, 20) * s);
-      ahead = Math.max(ahead, this.#surface(p.lat, p.lon) ?? 0, this.buildings.roof(p.lat, p.lon));
+      ahead = Math.max(ahead, this.#surface(p.lat, p.lon) ?? 0);
     }
     return { here, ahead };
   }
@@ -162,7 +156,6 @@ export class World {
 
   follow(f, wings, view, dt) {
     const { C, scene } = this;
-    this.buildings.update(f, dt);
     const pos = C.Cartesian3.fromDegrees(f.lon, f.lat, f.alt);
     const heading = rad(f.heading);
     const enu = C.Transforms.eastNorthUpToFixedFrame(pos);
@@ -209,7 +202,6 @@ export class World {
     this.slow = clamp(this.slow + (dt > 1 / 26 ? dt : -dt), 0, 4);
     if (this.slow < 3 || this.scale <= 0.8) return;
     this.slow = 0;
-    this.buildings.limit = 5;
     this.scale = Math.max(0.8, this.scale - 0.25);
     this.widget.resolutionScale = this.scale;
     this.scene.globe.maximumScreenSpaceError = 2.6;

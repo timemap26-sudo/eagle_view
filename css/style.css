@@ -134,3 +134,11 @@ body:not([data-input=tilt]) #center { display: none; }
   [data-input=keyboard] .readout { bottom: calc(var(--bottom) + 260px); }
   #keys { font-size: 14px; }
 }
+
+/* 雙手握著 iPad 時，拇指大約在螢幕中段：按鍵往上移，讀數放到下面。橫拿的手機太矮，維持原位 */
+@media (min-height: 700px) {
+  [data-input=tilt] { --lift: calc(var(--bottom) + max(280px, 32vh)); }
+  [data-input=tilt] #lift { bottom: var(--lift); }
+  [data-input=tilt] #flap { bottom: calc(var(--lift) + 30px); }
+  [data-input=tilt] .readout { left: var(--pad); bottom: calc(var(--bottom) + 18px); }
+}

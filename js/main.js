@@ -4,6 +4,7 @@ import { World, VIEWS } from './world.js';
 import { groundHeight } from './terrain.js';
 import { WingCamera } from './camera.js';
 import { TouchWings } from './touch.js';
+import { Tilt } from './tilt.js';
 import { Sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,6 +28,7 @@ const HOLD = 1; // 平舉多久算準備好（秒）
 let world, camera, touch, flight;
 const tracker = new WingTracker();
 const sound = new Sound();
+const tilt = new Tilt();
 let chosen = null;
 let session = 0; // 每次換畫面就加一，讓還在等的非同步流程知道自己過期了
 let viewIndex = 0;
@@ -38,7 +40,8 @@ let arrivedT = 0; // 辨識結果到達時間
 let hasFlapped = false;
 
 const stage = (name) => (document.body.dataset.stage = name);
-const inputMode = (name) => (document.body.dataset.input = name);
+const inputMode = (name) => (document.body.dataset.input = name); // camera、tilt、keyboard、touch
+const usingCamera = () => document.body.dataset.input === 'camera';
 
 /* ---------- 選地點 ---------- */
 
@@ -145,17 +148,19 @@ function setupMap() {
   $('query').oninput = () => ($('results').hidden = true);
   $('clear').onclick = unchoose;
   $('go-camera').onclick = () => launch('camera');
-  $('go-touch').onclick = () => launch('touch');
+  for (const mode of ['tilt', 'keyboard', 'touch']) $(`go-${mode}`).onclick = () => launch(mode);
 }
 
 /* ---------- 準備起飛 ---------- */
 
-const CAMERA_TROUBLE = {
+const TROUBLE = {
   NotAllowedError: ['需要使用鏡頭', '請到「設定 > App > Safari > 相機」選擇允許，再按「再試一次」。影像只在這台裝置上處理，不會上傳。'],
   NotFoundError: ['找不到鏡頭', '這台裝置沒有可用的鏡頭，可以改用觸控飛行。'],
   NotReadableError: ['鏡頭正被占用', '請關閉其他正在使用鏡頭的 App，再試一次。'],
   model: ['姿勢辨識載入失敗', '請確認網路連線後再試一次，或改用觸控飛行。'],
   unsupported: ['這個瀏覽器不能使用鏡頭', '請用 Safari 開啟這個網頁，或改用觸控飛行。'],
+  'motion-denied': ['需要使用動作感測器', '請關掉這個分頁再重新打開，詢問「動作與方向」時選擇允許，或改用觸控飛行。'],
+  'motion-none': ['讀不到轉動角度', '這台裝置沒有動作感測器，可以改用觸控飛行。'],
 };
 
 function say(title, note, retry = false) {
@@ -165,7 +170,7 @@ function say(title, note, retry = false) {
 }
 
 function trouble(e) {
-  const [title, note] = CAMERA_TROUBLE[e?.name] ?? CAMERA_TROUBLE[e?.message] ?? ['鏡頭無法啟動', '請再試一次，或改用觸控飛行。'];
+  const [title, note] = TROUBLE[e?.name] ?? TROUBLE[e?.message] ?? ['鏡頭無法啟動', '請再試一次，或改用觸控飛行。'];
   camera.stop();
   $('mirror').classList.remove('live');
   say(title, note, true);
@@ -178,18 +183,34 @@ async function launch(mode) {
   inputMode(mode);
   stage('ready');
   flight = null;
+  if (mode !== 'camera') camera.stop();
+  if (mode !== 'tilt') tilt.stop();
+  $('mirror').classList.remove('live');
   const arriving = world.launchPoint(chosen).then(async (start) => {
     if (mine === session) await world.diveTo(start);
     return start;
   });
   if (mode === 'camera') {
     if (!(await prepareCamera(mine))) return;
+  } else if (mode === 'tilt') {
+    if (!(await prepareTilt(mine))) return;
   } else {
-    camera.stop();
     say('飛往起飛點', '');
   }
   const start = await arriving;
   if (mine === session) takeOff(start);
+}
+
+/** 取得動作感測器；使用者拒絕、裝置沒有感測器或中途取消時回傳 false */
+async function prepareTilt(mine) {
+  say('雙手拿起 iPad，像握方向盤', '第一次請允許使用「動作與方向」。先在控制中心鎖定螢幕方向，畫面就不會跟著轉。');
+  try {
+    await tilt.start();
+  } catch (e) {
+    if (mine === session) trouble(e);
+    return false;
+  }
+  return mine === session;
 }
 
 /** 啟動鏡頭並等使用者平舉雙臂；中途取消或失敗時回傳 false */
@@ -244,7 +265,8 @@ function onArms(arms, t) {
 
 function takeOff(start) {
   tracker.reset();
-  if (document.body.dataset.input === 'touch') tracker.neutral = 0;
+  if (!usingCamera()) tracker.neutral = 0;
+  touch.reset();
   flight = new Flight(start);
   hasFlapped = false;
   pendingFlap = 0;
@@ -260,6 +282,7 @@ function leave() {
   flight = null;
   onSteady = null;
   camera.stop();
+  tilt.stop();
   $('mirror').classList.remove('live');
   wakeLock?.release().catch(() => {});
   wakeLock = null;
@@ -268,9 +291,11 @@ function leave() {
   world.showMap({ lat: at.lat, lon: at.lon, height: 60000 }, 1.6);
 }
 
+const HOW_TO_FLAP = { camera: '拍動雙臂往前飛', keyboard: '按空白鍵往前飛' };
+
 function describe(w) {
   if (!w.present) return ['看不到翅膀，請站回鏡頭前', true];
-  if (!hasFlapped) return [document.body.dataset.input === 'touch' ? '按「拍翅」往前飛' : '拍動雙臂往前飛', false];
+  if (!hasFlapped) return [HOW_TO_FLAP[document.body.dataset.input] ?? '按「拍翅」往前飛', false];
   const words = [];
   if (w.flapping) words.push('拍翅前進');
   if (w.lift > 0.05) words.push('上升');
@@ -283,7 +308,7 @@ const setText = (el, s) => el.textContent !== s && (el.textContent = s);
 
 function frame(dt, t) {
   if (!flight) return;
-  if (document.body.dataset.input === 'touch') {
+  if (!usingCamera()) {
     wings = tracker.update(touch.arms(dt), t);
     pendingFlap = wings.flap;
   } else if (t - arrivedT > 1) {
@@ -348,7 +373,7 @@ async function main() {
       trouble(new Error(code));
     },
   });
-  touch = new TouchWings($('stick'), $('knob'), $('flap'));
+  touch = new TouchWings($('stick'), $('knob'), { flap: $('flap'), up: $('up'), down: $('down') }, tilt);
   setupMap();
   world.showMap(HOME);
 
@@ -359,9 +384,16 @@ async function main() {
   $('sound').onclick = () => ($('sound').textContent = `聲音：${sound.toggle() ? '關' : '開'}`);
   $('leave').onclick = $('ready-back').onclick = leave;
   $('ready-touch').onclick = () => launch('touch');
-  $('ready-retry').onclick = () => launch('camera');
+  $('ready-retry').onclick = () => launch(document.body.dataset.input);
+  addEventListener('keydown', (e) => {
+    const { stage: now } = document.body.dataset;
+    if (now === 'map' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Escape') leave();
+    else if (now === 'fly' && e.code === 'KeyV') $('view').click();
+    else if (now === 'fly' && e.code === 'KeyM') $('sound').click();
+  });
   new MutationObserver(() => {
-    touch.active = document.body.dataset.stage === 'fly' && document.body.dataset.input === 'touch';
+    touch.active = document.body.dataset.stage === 'fly' && !usingCamera();
   }).observe(document.body, { attributes: true });
 
   let last = performance.now();

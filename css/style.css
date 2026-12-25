@@ -50,9 +50,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
 #spots { display: flex; gap: 10px; overflow-x: auto; padding: 4px var(--pad); pointer-events: auto; scrollbar-width: none; }
 #spots::-webkit-scrollbar { display: none; }
 #spots button { flex: none; }
-#chosen { display: flex; align-items: center; gap: 10px; margin: 0 auto; width: fit-content; max-width: calc(100% - 2 * var(--pad));
-  padding: 14px 14px 14px 22px; border-radius: 20px; background: var(--panel); }
-.place { min-width: 0; margin-right: 14px; }
+#chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; margin: 0 auto; width: fit-content; max-width: calc(100% - 2 * var(--pad));
+  padding: 14px; border-radius: 20px; background: var(--panel); }
+.modes { flex: 1 0 100%; display: flex; gap: 10px; }
+.modes button { flex: 1; }
+.place { flex: 1; min-width: 0; margin: 0 8px; }
 .place strong { display: block; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place span { color: var(--dim); font-size: 14px; font-variant-numeric: tabular-nums; }
 
@@ -63,7 +65,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
 .stage-text p { margin-top: 8px; font-size: clamp(18px, 2.2vw, 24px); text-wrap: balance; }
 .ready-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
 .ready-actions .quiet { background: var(--panel); }
-.moves { position: absolute; bottom: calc(var(--bottom) + 18px); left: var(--pad); right: var(--pad); display: flex; justify-content: center; gap: clamp(16px, 5vw, 64px); list-style: none; padding: 0; text-align: center; font-size: 18px; }
+[data-input=camera] [data-for=camera], [data-input=tilt] [data-for=tilt] { display: flex; }
+.moves { position: absolute; bottom: calc(var(--bottom) + 18px); left: var(--pad); right: var(--pad); display: none; justify-content: center; gap: clamp(16px, 5vw, 64px); list-style: none; padding: 0; text-align: center; font-size: 18px; }
 .moves svg { display: block; width: clamp(76px, 11vw, 116px); margin: 0 auto 4px; overflow: visible; }
 .moves svg * { fill: none; stroke: var(--bone); stroke-width: 4; stroke-linecap: round; }
 .moves svg .ghost { opacity: .35; }
@@ -86,11 +89,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
 #action { position: absolute; top: calc(var(--top) + 60px); left: var(--pad); right: var(--pad); text-align: center; font-size: clamp(30px, 4.6vw, 52px); font-weight: 800; text-wrap: balance; }
 #action.warn { color: var(--beak); }
 .tools { position: absolute; top: var(--top); right: var(--pad); display: flex; gap: 8px; text-shadow: none; }
-#stick, #flap { display: none; }
+#stick, #flap, #lift, #keys { display: none; }
+[data-input=tilt] #lift { display: grid; gap: 10px; position: absolute; left: var(--pad); bottom: calc(var(--bottom) + 18px); }
+#lift button { width: 120px; height: 100px; border-radius: 24px; font-size: 24px; touch-action: none; text-shadow: none; }
+[data-input=tilt] .readout { left: calc(var(--pad) + 144px); }
+[data-input=keyboard]:not([data-stage=map]) #keys { display: grid; gap: 8px; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px);
+  padding: 16px 18px; border-radius: var(--r); background: var(--panel); font-size: 16px; pointer-events: none; }
+#keys div { display: grid; grid-template-columns: 84px auto; align-items: center; gap: 12px; }
+#keys dt { display: flex; gap: 6px; }
+#keys kbd { flex: 1; padding: 3px 6px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-weight: 700; color: var(--beak); text-align: center; }
 [data-input=touch] #stick { display: grid; place-items: center; position: absolute; right: calc(var(--pad) + 170px); bottom: calc(var(--bottom) + 18px);
   width: 150px; height: 150px; border-radius: 50%; border: 2px solid var(--line); background: rgb(23 19 15 / .45); touch-action: none; }
 #knob { width: 62px; height: 62px; border-radius: 50%; background: var(--bone); pointer-events: none; }
-[data-input=touch] #flap { display: block; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px); width: 150px; height: 150px; border-radius: 50%; font-size: 26px; touch-action: none; }
+:is([data-input=touch], [data-input=tilt]) #flap { display: block; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px); width: 150px; height: 150px; border-radius: 50%; font-size: 26px; touch-action: none; }
 
 #credits { position: absolute; left: var(--pad); right: var(--pad); bottom: 4px; font-size: 10px; color: var(--bone); opacity: .8; text-align: center; }
 #credits .cesium-credit-logoContainer { display: inline-block; }
@@ -102,9 +113,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
   #map header { flex-direction: column; gap: 14px; }
   #search { flex: none; width: 100%; }
   #chosen { flex-wrap: wrap; padding: 16px; }
-  .place { flex: 1 0 100%; margin: 0 0 4px; }
-  #chosen .primary { flex: 1 0 100%; }
-  #chosen .quiet { flex: 1; }
+  .modes { flex-wrap: wrap; }
+  .modes button { padding: 0 8px; }
+  .modes .primary { flex: 1 0 100%; }
   .moves { flex-wrap: wrap; font-size: 15px; gap: 10px 22px; }
   .moves li { width: 40%; }
   .moves svg { width: 64px; }
@@ -113,5 +124,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
   .readout { bottom: calc(var(--bottom) + 18px); gap: 6px; }
   [data-input=touch] .readout { bottom: calc(var(--bottom) + 160px); }
   [data-input=touch] #stick { right: auto; left: var(--pad); width: 130px; height: 130px; }
-  [data-input=touch] #flap { width: 120px; height: 120px; }
+  :is([data-input=touch], [data-input=tilt]) #flap { width: 120px; height: 120px; }
+  #lift button { width: 104px; height: 76px; font-size: 20px; }
+  [data-input=tilt] .readout { left: var(--pad); bottom: calc(var(--bottom) + 200px); }
+  [data-input=keyboard] .readout { bottom: calc(var(--bottom) + 260px); }
+  #keys { font-size: 14px; }
 }

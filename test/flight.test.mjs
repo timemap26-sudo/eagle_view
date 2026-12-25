@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { armAngles, WingTracker } from '../js/wings.js';
 import { Flight, CLEARANCE, CEILING } from '../js/flight.js';
+import { bank, Wheel } from '../js/tilt.js';
 
 const FPS = 30;
 /** 依照 pose(t) 飛 seconds 秒，回傳結果 */
@@ -82,4 +83,64 @@ test('關節座標換算角度；看不到時回傳 null', () => {
 test('一直舉高：能飛到高空，並停在上限附近', () => {
   const { f } = fly(both(() => 40), 90);
   assert.ok(f.agl > CEILING * 0.95 && f.agl < CEILING * 1.05, `agl ${f.agl}`);
+});
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≠ ${b}`);
+
+test('轉動 iPad：直拿、橫拿、平放都是右側低為右轉', () => {
+  near(bank(90, 0, 0), 0); // 直立
+  near(bank(0, 20, 0), 20); // 平放，右側壓低
+  near(bank(70, 0, 0), 0); // 往後躺不算轉彎
+  // 橫拿（裝置逆時針轉 90°，原本的右邊朝上）：gamma = -90 時水平
+  near(bank(0, -90, 90), 0);
+  near(bank(20, -90, 90), 20);
+  near(bank(-20, 90, -90), 20); // 反向橫拿
+  near(bank(-20, 90, 270), 20); // 有些瀏覽器用 270 表示
+});
+
+test('轉太多讓畫面自動旋轉時不會反向；真的換拿法才重新對準', () => {
+  const w = new Wheel();
+  near(w.turn(0, -90, 90), 0); // 橫拿
+  assert.equal(w.turn(60, -90, 90), 1);
+  assert.equal(w.turn(60, -90, 0), 1); // 畫面跟著轉成直的，仍然是右轉
+  near(w.turn(90, 0, 0), 0); // 轉到底改成直拿
+});
+
+test('按鍵、鍵盤、轉動 iPad 都走同一套動作判斷', async () => {
+  const page = new EventTarget();
+  globalThis.addEventListener = page.addEventListener.bind(page);
+  const { TouchWings } = await import('../js/touch.js');
+  const el = () => Object.assign(new EventTarget(), { style: {} });
+  const buttons = { flap: el(), up: el(), down: el() };
+  const tilt = { x: 0 };
+  const touch = new TouchWings(el(), el(), buttons, tilt);
+  touch.active = true;
+  const key = (type, code, more) => page.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, ...more }));
+  const go = (seconds = 4) => fly(() => touch.arms(1 / FPS), seconds);
+
+  key('keydown', 'Space');
+  const flap = go();
+  assert.ok(flap.flaps >= 6 && flap.f.speed > 100 && Math.abs(flap.f.alt - 600) < 60, `${flap.flaps} ${flap.f.speed} ${flap.f.alt}`);
+  key('keyup', 'Space');
+  touch.reset();
+
+  for (const code of ['KeyD', 'ArrowRight']) {
+    key('keydown', code);
+    const { heading } = go(3).f;
+    assert.ok(heading > 30 && heading < 180, `${code} ${heading}`);
+    key('keyup', code);
+  }
+  key('keydown', 'KeyA', { metaKey: true }); // ⌘A 不是左轉
+  assert.ok(Math.abs(go(3).f.heading) < 1);
+
+  buttons.up.dispatchEvent(new Event('pointerdown'));
+  assert.ok(go().f.alt > 800);
+  buttons.up.dispatchEvent(new Event('pointerup'));
+  buttons.down.dispatchEvent(new Event('pointerdown'));
+  assert.ok(go().f.alt < 480);
+  buttons.down.dispatchEvent(new Event('pointerup'));
+
+  tilt.x = -1;
+  const left = go(3).f;
+  assert.ok(left.heading > 180 && Math.abs(left.alt - 600) < 5);
 });

@@ -4,6 +4,7 @@ import { move } from './flight.js';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const HIGHEST = 9000; // 比聖母峰還高，前方不會有山
 const rad = (d) => (d * Math.PI) / 180;
 
 /** 三種視角：鏡頭在老鷹後方 back、上方 up 公尺，俯角 pitch，跟著傾斜的比例 roll */
@@ -136,13 +137,16 @@ export class World {
     });
   }
 
-  /** 腳下的地面、前方三秒內最高的地面 */
+  /** 腳下的地面、前方三秒內最高的地面。飛得越快看越多點，才不會漏掉中間的山 */
   probe(f) {
     const here = this.#surface(f.lat, f.lon) ?? this.lastGround ?? 0;
     this.lastGround = here;
     let ahead = here;
-    for (const s of [0.7, 1.5, 3]) {
-      const p = move(f.lat, f.lon, f.heading, Math.max(f.speed, 20) * s);
+    if (f.alt > HIGHEST) return { here, ahead };
+    const reach = Math.max(f.speed, 20) * 3;
+    const points = clamp(Math.ceil(reach / 400), 4, 16);
+    for (let i = 1; i <= points; i++) {
+      const p = move(f.lat, f.lon, f.heading, (reach * i) / points);
       ahead = Math.max(ahead, this.#surface(p.lat, p.lon) ?? 0);
     }
     return { here, ahead };

@@ -64,6 +64,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
 .stage-text h2 { font-size: clamp(32px, 5vw, 56px); font-weight: 800; line-height: 1.2; text-wrap: balance; }
 .stage-text p { margin-top: 8px; font-size: clamp(18px, 2.2vw, 24px); text-wrap: balance; }
 .ready-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.steady { display: none; width: 240px; height: 8px; margin: 14px auto 0; border-radius: 4px; overflow: hidden; background: var(--line); }
+[data-input=tilt] .steady { display: block; }
+#steady { display: block; height: 100%; background: var(--beak); transform: scaleX(0); transform-origin: left; }
 .ready-actions .quiet { background: var(--panel); }
 [data-input=camera] [data-for=camera], [data-input=tilt] [data-for=tilt] { display: flex; }
 .moves { position: absolute; bottom: calc(var(--bottom) + 18px); left: var(--pad); right: var(--pad); display: none; justify-content: center; gap: clamp(16px, 5vw, 64px); list-style: none; padding: 0; text-align: center; font-size: 18px; }
@@ -92,6 +95,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--beak); outl
 #stick, #flap, #lift, #keys { display: none; }
 [data-input=tilt] #lift { display: grid; gap: 10px; position: absolute; left: var(--pad); bottom: calc(var(--bottom) + 18px); }
 #lift button { width: 120px; height: 100px; border-radius: 24px; font-size: 24px; touch-action: none; text-shadow: none; }
+body:not([data-input=tilt]) #center { display: none; }
 [data-input=tilt] .readout { left: calc(var(--pad) + 144px); }
 [data-input=keyboard]:not([data-stage=map]) #keys { display: grid; gap: 8px; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px);
   padding: 16px 18px; border-radius: var(--r); background: var(--panel); font-size: 16px; pointer-events: none; }

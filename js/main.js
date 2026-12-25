@@ -184,7 +184,8 @@ async function launch(mode) {
   stage('ready');
   flight = null;
   if (mode !== 'camera') camera.stop();
-  if (mode !== 'tilt') tilt.stop();
+  tilt.stop();
+  $('steady').style.transform = 'scaleX(0)';
   $('mirror').classList.remove('live');
   const arriving = world.launchPoint(chosen).then(async (start) => {
     if (mine === session) await world.diveTo(start);
@@ -198,7 +199,17 @@ async function launch(mode) {
     say('飛往起飛點', '');
   }
   const start = await arriving;
-  if (mine === session) takeOff(start);
+  if (mine !== session) return;
+  if (mode === 'tilt') {
+    await tilt.calibrate((flat, progress) => {
+      if (flat) say('把 iPad 立起來一點', '像握方向盤一樣，用雙手拿在面前。');
+      else say('拿穩，保持不動', '正在校準，現在的角度就是直飛。');
+      $('steady').style.transform = `scaleX(${progress})`;
+    });
+    $('steady').style.transform = 'scaleX(0)';
+    if (mine !== session) return;
+  }
+  takeOff(start);
 }
 
 /** 取得動作感測器；使用者拒絕、裝置沒有感測器或中途取消時回傳 false */
@@ -381,6 +392,7 @@ async function main() {
     viewIndex = (viewIndex + 1) % VIEWS.length;
     $('view').textContent = `視角：${VIEWS[viewIndex].name}`;
   };
+  $('center').onclick = () => tilt.wheel.center();
   $('sound').onclick = () => ($('sound').textContent = `聲音：${sound.toggle() ? '關' : '開'}`);
   $('leave').onclick = $('ready-back').onclick = leave;
   $('ready-touch').onclick = () => launch('touch');

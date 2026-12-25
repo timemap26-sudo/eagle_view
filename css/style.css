@@ -99,6 +99,7 @@ body:not([data-input=tilt]) #center { display: none; }
 [data-input=tilt] .readout { left: calc(var(--pad) + 144px); }
 [data-input=keyboard]:not([data-stage=map]) #keys { display: grid; gap: 8px; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px);
   padding: 16px 18px; border-radius: var(--r); background: var(--panel); font-size: 16px; pointer-events: none; }
+#keys [aria-pressed=true], #boost [aria-pressed=true] { background: var(--beak); color: var(--plumage); border-color: transparent; font-weight: 700; }
 #keys div { display: grid; grid-template-columns: 84px auto; align-items: center; gap: 12px; }
 #keys dt { display: flex; gap: 6px; }
 #keys kbd { flex: 1; padding: 3px 6px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-weight: 700; color: var(--beak); text-align: center; }
@@ -106,6 +107,13 @@ body:not([data-input=tilt]) #center { display: none; }
   width: 150px; height: 150px; border-radius: 50%; border: 2px solid var(--line); background: rgb(23 19 15 / .45); touch-action: none; }
 #knob { width: 62px; height: 62px; border-radius: 50%; background: var(--bone); pointer-events: none; }
 :is([data-input=touch], [data-input=tilt]) #flap { display: block; position: absolute; right: var(--pad); bottom: calc(var(--bottom) + 18px); width: 150px; height: 150px; border-radius: 50%; font-size: 26px; touch-action: none; }
+
+/* 定速、Turbo：放在拍翅鍵（或鏡中影像）上方，拇指按得到。鍵盤模式直接用按鍵 */
+#boost { --flap: 150px; position: absolute; right: var(--pad); width: var(--flap); display: grid; gap: 10px; text-shadow: none;
+  bottom: calc(var(--bottom) + 18px + var(--flap) + 12px); }
+#boost button { padding: 0; }
+[data-input=keyboard] #boost { display: none; }
+[data-input=camera] #boost { width: clamp(150px, 20vw, 230px); bottom: calc(var(--bottom) + 18px + clamp(150px, 20vw, 230px) * .75 + 12px); }
 
 #credits { position: absolute; left: var(--pad); right: var(--pad); bottom: 4px; font-size: 10px; color: var(--bone); opacity: .8; text-align: center; }
 #credits .cesium-credit-logoContainer { display: inline-block; }
@@ -131,7 +139,8 @@ body:not([data-input=tilt]) #center { display: none; }
   :is([data-input=touch], [data-input=tilt]) #flap { width: 120px; height: 120px; }
   #lift button { width: 104px; height: 76px; font-size: 20px; }
   [data-input=tilt] .readout { left: var(--pad); bottom: calc(var(--bottom) + 200px); }
-  [data-input=keyboard] .readout { bottom: calc(var(--bottom) + 260px); }
+  [data-input=keyboard] .readout { bottom: calc(var(--bottom) + 336px); }
+  #boost { --flap: 120px; }
   #keys { font-size: 14px; }
 }
 
@@ -141,4 +150,10 @@ body:not([data-input=tilt]) #center { display: none; }
   [data-input=tilt] #lift { bottom: var(--lift); }
   [data-input=tilt] #flap { bottom: calc(var(--lift) + 30px); }
   [data-input=tilt] .readout { left: var(--pad); bottom: calc(var(--bottom) + 18px); }
+  [data-input=tilt] #boost { bottom: calc(var(--lift) + 30px + var(--flap) + 12px); }
+}
+@media (max-height: 500px) {
+  #boost { gap: 6px; }
+  #boost button { min-height: 44px; }
+  #keys { gap: 3px !important; padding: 10px 14px !important; font-size: 14px !important; }
 }

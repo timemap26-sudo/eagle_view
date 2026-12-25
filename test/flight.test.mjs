@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { armAngles, WingTracker } from '../js/wings.js';
-import { Flight, CLEARANCE, CEILING } from '../js/flight.js';
+import { Flight, CLEARANCE, CEILING, TURBO } from '../js/flight.js';
 import { Wheel } from '../js/tilt.js';
 
 const FPS = 30;
@@ -166,4 +166,36 @@ test('按鍵、鍵盤、轉動 iPad 都走同一套動作判斷', async () => {
   tilt.x = -1;
   const left = go(3).f;
   assert.ok(left.heading > 180 && Math.abs(left.alt - 600) < 5);
+});
+
+const calm = { present: true, flap: 0, lift: 0, turn: 0 };
+const run = (f, seconds, wings = calm, ground = () => 0) => {
+  for (let i = 0; i < seconds * 60; i++) f.update(1 / 60, wings, ground(f));
+  return f.speed;
+};
+
+test('定速：不拍翅也維持速度，改變高度也不變；解除後慢慢降速', () => {
+  const f = new Flight({ lat: 23.5, lon: 121, alt: 1000 });
+  for (let i = 0; i < 6; i++) { f.update(1 / 60, { ...calm, flap: 1 }, 0); run(f, 0.5); }
+  const v = f.speed;
+  f.toggleCruise();
+  assert.ok(Math.abs(run(f, 60) - v) < 0.5, `${f.speed} vs ${v}`);
+  assert.ok(Math.abs(run(f, 10, { ...calm, lift: 1 }) - v) < 0.5 && f.alt > 2000);
+  assert.ok(run(f, 5, { ...calm, present: false }) < 1); // 離開鏡頭仍會停下來
+  assert.ok(Math.abs(run(f, 5) - v) < 0.5); // 回來後恢復
+  f.toggleCruise();
+  const soon = run(f, 1);
+  assert.ok(soon < v && soon > v * 0.6, `${soon} vs ${v}`);
+  assert.ok(run(f, 60) < v * 0.5);
+});
+
+test('Turbo：十倍速，可以和定速一起用', () => {
+  const f = new Flight({ lat: 23.5, lon: 121, alt: 1000 });
+  const v = run(f, 5);
+  f.toggleTurbo();
+  assert.ok(Math.abs(run(f, 5) / v - TURBO) < 0.01);
+  f.toggleCruise();
+  assert.ok(Math.abs(run(f, 30) / v - TURBO) < 0.01);
+  f.toggleTurbo();
+  assert.ok(Math.abs(run(f, 5) / v - 1) < 0.01);
 });

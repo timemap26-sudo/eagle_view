@@ -306,9 +306,11 @@ const HOW_TO_FLAP = { camera: '拍動雙臂往前飛', keyboard: '按空白鍵�
 
 function describe(w) {
   if (!w.present) return ['看不到翅膀，請站回鏡頭前', true];
-  if (!hasFlapped) return [HOW_TO_FLAP[document.body.dataset.input] ?? '按「拍翅」往前飛', false];
+  if (!hasFlapped && flight.cruise === null) return [HOW_TO_FLAP[document.body.dataset.input] ?? '按「拍翅」往前飛', false];
   const words = [];
+  if (flight.turbo) words.push('Turbo');
   if (w.flapping) words.push('拍翅前進');
+  else if (flight.cruise !== null) words.push('定速');
   if (w.lift > 0.05) words.push('上升');
   if (w.lift < -0.05) words.push(w.lift < -0.95 ? '俯衝' : '下降');
   if (Math.abs(w.turn) > 0.08) words.push(w.turn > 0 ? '右轉' : '左轉');
@@ -316,6 +318,12 @@ function describe(w) {
 }
 
 const setText = (el, s) => el.textContent !== s && (el.textContent = s);
+
+function showSwitch(name, on) {
+  const value = String(on);
+  for (const el of document.querySelectorAll(`[data-switch=${name}]`))
+    if (el.getAttribute('aria-pressed') !== value) el.setAttribute('aria-pressed', value);
+}
 
 function frame(dt, t) {
   if (!flight) return;
@@ -337,7 +345,9 @@ function frame(dt, t) {
   world.adapt(dt);
 
   setText($('agl'), Math.round(flight.agl).toLocaleString('en'));
-  setText($('speed'), String(Math.round(flight.speed * 3.6)));
+  setText($('speed'), Math.round(flight.speed * 3.6).toLocaleString('en'));
+  showSwitch('cruise', flight.cruise !== null);
+  showSwitch('turbo', flight.turbo);
   setText($('heading'), COMPASS[Math.round(flight.heading / 45) % 8]);
   setText($('degrees'), `${Math.round(flight.heading) % 360}°`);
   const [text, warn] = describe(wings);
@@ -392,6 +402,8 @@ async function main() {
     viewIndex = (viewIndex + 1) % VIEWS.length;
     $('view').textContent = `視角：${VIEWS[viewIndex].name}`;
   };
+  $('cruise').onclick = () => flight?.toggleCruise();
+  $('turbo').onclick = () => flight?.toggleTurbo();
   $('center').onclick = () => tilt.wheel.center();
   $('sound').onclick = () => ($('sound').textContent = `聲音：${sound.toggle() ? '關' : '開'}`);
   $('leave').onclick = $('ready-back').onclick = leave;
@@ -401,6 +413,8 @@ async function main() {
     const { stage: now } = document.body.dataset;
     if (now === 'map' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Escape') leave();
+    else if (now === 'fly' && e.code === 'KeyC') $('cruise').click();
+    else if (now === 'fly' && e.code === 'KeyT') $('turbo').click();
     else if (now === 'fly' && e.code === 'KeyV') $('view').click();
     else if (now === 'fly' && e.code === 'KeyM') $('sound').click();
   });

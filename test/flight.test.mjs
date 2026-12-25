@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { armAngles, WingTracker } from '../js/wings.js';
 import { Flight, CLEARANCE, CEILING } from '../js/flight.js';
-import { bank, Wheel } from '../js/tilt.js';
+import { Wheel } from '../js/tilt.js';
 
 const FPS = 30;
 /** 依照 pose(t) 飛 seconds 秒，回傳結果 */
@@ -85,25 +85,48 @@ test('一直舉高：能飛到高空，並停在上限附近', () => {
   assert.ok(f.agl > CEILING * 0.95 && f.agl < CEILING * 1.05, `agl ${f.agl}`);
 });
 
-const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≠ ${b}`);
+/** 拿法：recline 立起幾度、grip 裝置在手中逆時針轉了幾度（90 = 橫拿）、roll 方向盤往右打幾度 → 感測器的 beta、gamma */
+function pose(recline, grip, roll) {
+  const R = Math.PI / 180;
+  const a = (grip - roll) * R; // 「上」在螢幕平面內的方向；往右打時，它相對裝置往左轉
+  const up = [Math.sin(a), Math.cos(a)].map((v) => v * Math.sin(recline * R));
+  const z = Math.cos(recline * R);
+  return [Math.asin(up[1]) / R, Math.atan2(-up[0], z) / R];
+}
+const hold = (w, p, screen = 0, seconds = 1.5) => {
+  for (let i = 0; i < seconds * 60; i++) w.update(...p, screen, 1 / 60);
+  return w.turn;
+};
 
-test('轉動 iPad：直拿、橫拿、平放都是右側低為右轉', () => {
-  near(bank(90, 0, 0), 0); // 直立
-  near(bank(0, 20, 0), 20); // 平放，右側壓低
-  near(bank(70, 0, 0), 0); // 往後躺不算轉彎
-  // 橫拿（裝置逆時針轉 90°，原本的右邊朝上）：gamma = -90 時水平
-  near(bank(0, -90, 90), 0);
-  near(bank(20, -90, 90), 20);
-  near(bank(-20, 90, -90), 20); // 反向橫拿
-  near(bank(-20, 90, 270), 20); // 有些瀏覽器用 270 表示
+test('轉動 iPad：怎麼拿都以校準的角度為直飛，瀏覽器回報的螢幕角度錯了也沒關係', () => {
+  for (const recline of [30, 60, 90]) for (const grip of [0, 90, 180, -90]) for (const screen of [0, 90, -90, 270]) for (const skew of [0, 12, -12]) {
+    const w = new Wheel();
+    const at = `${recline} ${grip} ${screen} ${skew}`;
+    assert.equal(hold(w, pose(recline, grip, skew), screen), 0, `校準前 ${at}`);
+    assert.ok(w.still >= 1, at);
+    w.center();
+    assert.ok(Math.abs(hold(w, pose(recline, grip, skew), screen)) < 0.01, `直飛 ${at}`);
+    assert.ok(hold(w, pose(recline, grip, skew + 25), screen) > 0.35, `右轉 ${at}`);
+    assert.ok(hold(w, pose(recline, grip, skew - 25), screen) < -0.35, `左轉 ${at}`);
+  }
 });
 
-test('轉太多讓畫面自動旋轉時不會反向；真的換拿法才重新對準', () => {
+test('轉動 iPad：平放或晃動時不會校準', () => {
   const w = new Wheel();
-  near(w.turn(0, -90, 90), 0); // 橫拿
-  assert.equal(w.turn(60, -90, 90), 1);
-  assert.equal(w.turn(60, -90, 0), 1); // 畫面跟著轉成直的，仍然是右轉
-  near(w.turn(90, 0, 0), 0); // 轉到底改成直拿
+  hold(w, pose(5, 0, 0));
+  assert.ok(w.flat && w.still === 0);
+  for (let i = 0; i < 120; i++) w.update(...pose(70, 0, 15 * Math.sin(i / 5)), 0, 1 / 60);
+  assert.ok(w.still < 1);
+});
+
+test('轉太多讓畫面自動旋轉時不會反向；真的換拿法才重新校準', () => {
+  const w = new Wheel();
+  hold(w, pose(80, 90, 0), 90);
+  w.center();
+  assert.equal(hold(w, pose(80, 90, 60), 90), 1);
+  assert.equal(hold(w, pose(80, 90, 60), 0), 1); // 畫面跟著轉了，仍然是右轉
+  assert.ok(Math.abs(hold(w, pose(80, 0, 0), 0)) < 0.01); // 改成直拿
+  assert.ok(hold(w, pose(80, 0, 25), 0) > 0.5);
 });
 
 test('按鍵、鍵盤、轉動 iPad 都走同一套動作判斷', async () => {
